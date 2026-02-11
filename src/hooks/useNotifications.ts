@@ -75,9 +75,9 @@ export function useAutomatedAlerts() {
         if (calibration.daysUntilCalibration <= 7) {
           addNotification({
             type: calibration.daysUntilCalibration <= 3 ? 'error' : 'warning',
-            title: 'Calibration Due Soon',
-            message: `${calibration.assetName} requires calibration in ${calibration.daysUntilCalibration} days`,
-            actionUrl: '/assets',
+            title: 'Calibración Próxima',
+            message: `${calibration.assetName} requiere calibración en ${calibration.daysUntilCalibration} días`,
+            actionUrl: '/dashboard/assets',
           });
         }
       });
@@ -98,9 +98,9 @@ export function useAutomatedAlerts() {
         if (cert.daysUntilExpiry <= 30) {
           addNotification({
             type: cert.daysUntilExpiry <= 15 ? 'error' : 'warning',
-            title: 'Certification Expiring',
-            message: `${cert.certification} expires in ${cert.daysUntilExpiry} days`,
-            actionUrl: '/maintenances',
+            title: 'Certificación por Vencer',
+            message: `${cert.certification} vence en ${cert.daysUntilExpiry} días`,
+            actionUrl: '/dashboard/maintenances',
           });
         }
       });
@@ -120,9 +120,9 @@ export function useAutomatedAlerts() {
       urgentTickets.forEach(ticket => {
         addNotification({
           type: 'error',
-          title: 'Urgent Ticket',
-          message: `${ticket.ticketNumber} from ${ticket.client} requires immediate attention`,
-          actionUrl: '/tickets',
+          title: 'Ticket Urgente',
+          message: `${ticket.ticketNumber} de ${ticket.client} requiere atención inmediata`,
+          actionUrl: '/dashboard/tickets',
         });
       });
     } catch (error) {

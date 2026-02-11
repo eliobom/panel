@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { supabase, Client } from '../lib/supabase';
+import { mockClients } from '../lib/mockData';
 import { Plus, Search, Edit2, Trash2, X, Mail, Phone, MapPin, Building, User } from 'lucide-react';
 import { usePermissions } from '../hooks/usePermissions';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function Clients() {
   const { canDelete } = usePermissions();
+  const { demoMode } = useAuth();
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -26,6 +29,11 @@ export default function Clients() {
 
   const loadClients = async () => {
     try {
+      if (demoMode) {
+        setClients(mockClients);
+        setLoading(false);
+        return;
+      }
       const { data, error } = await supabase
         .from('clients')
         .select('*')
@@ -89,7 +97,7 @@ export default function Clients() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this client?')) return;
+    if (!confirm('¿Estás seguro de que deseas eliminar este cliente?')) return;
 
     try {
       const { error } = await supabase.from('clients').delete().eq('id', id);
@@ -120,8 +128,8 @@ export default function Clients() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Clients</h1>
-          <p className="text-slate-600 mt-1">Manage your client database</p>
+          <h1 className="text-3xl font-bold text-slate-900">Clientes</h1>
+          <p className="text-slate-600 mt-1">Gestiona tu base de datos de clientes</p>
         </div>
         <button
           onClick={() => {
@@ -140,7 +148,7 @@ export default function Clients() {
           className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors"
         >
           <Plus className="w-5 h-5" />
-          Add Client
+          Agregar Cliente
         </button>
       </div>
 
@@ -149,7 +157,7 @@ export default function Clients() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
           <input
             type="text"
-            placeholder="Search clients..."
+            placeholder="Buscar clientes..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-11 pr-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -173,7 +181,7 @@ export default function Clients() {
                       : 'bg-slate-100 text-slate-700'
                   }`}
                 >
-                  {client.status}
+                  {client.status === 'active' ? 'Activo' : 'Inactivo'}
                 </span>
               </div>
               <div className="flex gap-2">
@@ -226,7 +234,7 @@ export default function Clients() {
 
       {filteredClients.length === 0 && (
         <div className="text-center py-12">
-          <p className="text-slate-500">No clients found</p>
+          <p className="text-slate-500">No se encontraron clientes</p>
         </div>
       )}
 
@@ -235,7 +243,7 @@ export default function Clients() {
           <div className="bg-white rounded-xl shadow-xl max-w-md w-full">
             <div className="flex items-center justify-between p-6 border-b border-slate-200">
               <h2 className="text-xl font-semibold text-slate-900">
-                {editingClient ? 'Edit Client' : 'Add New Client'}
+                {editingClient ? 'Editar Cliente' : 'Agregar Nuevo Cliente'}
               </h2>
               <button
                 onClick={() => setShowModal(false)}
@@ -247,7 +255,7 @@ export default function Clients() {
 
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Name</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Nombre</label>
                 <input
                   type="text"
                   value={formData.name}
@@ -258,7 +266,7 @@ export default function Clients() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Correo Electrónico</label>
                 <input
                   type="email"
                   value={formData.email}
@@ -269,7 +277,7 @@ export default function Clients() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Phone</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Teléfono</label>
                 <input
                   type="tel"
                   value={formData.phone}
@@ -280,7 +288,7 @@ export default function Clients() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Address</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Dirección</label>
                 <input
                   type="text"
                   value={formData.address}
@@ -291,7 +299,7 @@ export default function Clients() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">City</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Ciudad</label>
                 <input
                   type="text"
                   value={formData.city}
@@ -302,26 +310,26 @@ export default function Clients() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Client Type</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Tipo de Cliente</label>
                 <select
                   value={formData.client_type}
                   onChange={(e) => setFormData({ ...formData, client_type: e.target.value as 'company' | 'individual' })}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="company">Company</option>
+                  <option value="company">Empresa</option>
                   <option value="individual">Individual</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Estado</label>
                 <select
                   value={formData.status}
                   onChange={(e) => setFormData({ ...formData, status: e.target.value as 'active' | 'inactive' })}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
+                  <option value="active">Activo</option>
+                  <option value="inactive">Inactivo</option>
                 </select>
               </div>
 
@@ -331,13 +339,13 @@ export default function Clients() {
                   onClick={() => setShowModal(false)}
                   className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors"
                 >
-                  Cancel
+                  Cancelar
                 </button>
                 <button
                   type="submit"
                   className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
                 >
-                  {editingClient ? 'Update' : 'Create'}
+                  {editingClient ? 'Actualizar' : 'Crear'}
                 </button>
               </div>
             </form>

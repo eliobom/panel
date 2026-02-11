@@ -1,6 +1,9 @@
+'use client';
+
 import { ReactNode, useState } from 'react';
-import { useAuth } from '../contexts/AuthContext';
-import { usePermissions } from '../hooks/usePermissions';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   LayoutDashboard,
   Users,
@@ -13,34 +16,30 @@ import {
   Menu,
   X,
   ChevronRight,
-  BarChart3,
 } from 'lucide-react';
 
 interface DashboardLayoutProps {
   children: ReactNode;
-  currentPage: string;
-  onNavigate: (page: string) => void;
+  currentPage?: string;
+  onNavigate?: (page: string) => void;
 }
+
+const baseNavigation = [
+  { name: 'Panel Principal', icon: LayoutDashboard, href: '/dashboard' },
+  { name: 'Clientes', icon: Users, href: '/dashboard/clients' },
+  { name: 'Activos', icon: Package, href: '/dashboard/assets' },
+  { name: 'Mantenimientos', icon: Wrench, href: '/dashboard/maintenances' },
+  { name: 'Montajes', icon: HardHat, href: '/dashboard/installations' },
+  { name: 'Órdenes de Compra', icon: ShoppingCart, href: '/dashboard/purchase-orders' },
+  { name: 'Solicitudes', icon: Ticket, href: '/dashboard/tickets' },
+];
 
 export default function DashboardLayout({ children, currentPage, onNavigate }: DashboardLayoutProps) {
   const { profile, signOut } = useAuth();
-  const { isSuperAdmin } = usePermissions();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const pathname = usePathname();
 
-  const baseNavigation = [
-    { name: 'Panel Principal', icon: LayoutDashboard, page: 'home' },
-    { name: 'Clientes', icon: Users, page: 'clients' },
-    { name: 'Activos', icon: Package, page: 'assets' },
-    { name: 'Mantenimientos', icon: Wrench, page: 'maintenances' },
-    { name: 'Instalaciones', icon: HardHat, page: 'installations' },
-    { name: 'Órdenes de Compra', icon: ShoppingCart, page: 'purchase-orders' },
-    { name: 'Tickets', icon: Ticket, page: 'tickets' },
-    { name: 'Reportes', icon: BarChart3, page: 'reports' },
-  ];
-
-  const navigation = isSuperAdmin 
-    ? [...baseNavigation, { name: 'Gestión de Usuarios', icon: Users, page: 'users' }]
-    : baseNavigation;
+  const navigation = baseNavigation;
 
   const handleSignOut = async () => {
     try {
@@ -50,8 +49,17 @@ export default function DashboardLayout({ children, currentPage, onNavigate }: D
     }
   };
 
+  const isActive = (href: string) => {
+    if (!pathname) return false;
+    if (href === '/dashboard') {
+      return pathname === '/dashboard';
+    }
+    return pathname.startsWith(href);
+  };
+
   return (
     <div className="min-h-screen bg-slate-50">
+      {/* Desktop Sidebar */}
       <div className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-72 lg:flex-col">
         <div className="flex flex-col flex-grow bg-gradient-to-b from-slate-900 to-slate-800 pt-5 overflow-y-auto">
           <div className="flex items-center flex-shrink-0 px-6">
@@ -60,8 +68,8 @@ export default function DashboardLayout({ children, currentPage, onNavigate }: D
                 <LayoutDashboard className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-white">Dashboard</h1>
-                <p className="text-xs text-slate-400">Management System</p>
+                <h1 className="text-xl font-bold text-white">Panel de Control</h1>
+                <p className="text-xs text-slate-400">Sistema de Gestión</p>
               </div>
             </div>
           </div>
@@ -70,27 +78,23 @@ export default function DashboardLayout({ children, currentPage, onNavigate }: D
             <nav className="flex-1 space-y-2">
               {navigation.map((item) => {
                 const Icon = item.icon;
-                const isActive = currentPage === item.page;
+                const active = isActive(item.href);
                 return (
-                  <button
+                  <Link
                     key={item.name}
-                    onClick={() => {
-                      onNavigate(item.page);
-                      setSidebarOpen(false);
-                    }}
+                    href={item.href}
                     className={`
-                      w-full group flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-all
-                      ${
-                        isActive
-                          ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/50'
-                          : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'
+                      group flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-all
+                      ${active
+                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/50'
+                        : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'
                       }
                     `}
                   >
                     <Icon className="w-5 h-5 flex-shrink-0" />
                     <span className="flex-1 text-left">{item.name}</span>
-                    {isActive && <ChevronRight className="w-4 h-4" />}
-                  </button>
+                    {active && <ChevronRight className="w-4 h-4" />}
+                  </Link>
                 );
               })}
             </nav>
@@ -123,7 +127,9 @@ export default function DashboardLayout({ children, currentPage, onNavigate }: D
         </div>
       </div>
 
+      {/* Main Content */}
       <div className="lg:pl-72 flex flex-col flex-1">
+        {/* Mobile Header */}
         <div className="sticky top-0 z-10 flex h-16 flex-shrink-0 bg-white border-b border-slate-200 lg:hidden">
           <button
             type="button"
@@ -144,6 +150,7 @@ export default function DashboardLayout({ children, currentPage, onNavigate }: D
         </main>
       </div>
 
+      {/* Mobile Sidebar Overlay */}
       {sidebarOpen && (
         <div className="relative z-40 lg:hidden">
           <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm" onClick={() => setSidebarOpen(false)} />
@@ -175,27 +182,24 @@ export default function DashboardLayout({ children, currentPage, onNavigate }: D
                 <nav className="flex-1 space-y-2">
                   {navigation.map((item) => {
                     const Icon = item.icon;
-                    const isActive = currentPage === item.page;
+                    const active = isActive(item.href);
                     return (
-                      <button
+                      <Link
                         key={item.name}
-                        onClick={() => {
-                          onNavigate(item.page);
-                          setSidebarOpen(false);
-                        }}
+                        href={item.href}
+                        onClick={() => setSidebarOpen(false)}
                         className={`
-                          w-full group flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-all
-                          ${
-                            isActive
-                              ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/50'
-                              : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'
+                          group flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-all
+                          ${active
+                            ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/50'
+                            : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'
                           }
                         `}
                       >
                         <Icon className="w-5 h-5 flex-shrink-0" />
                         <span className="flex-1 text-left">{item.name}</span>
-                        {isActive && <ChevronRight className="w-4 h-4" />}
-                      </button>
+                        {active && <ChevronRight className="w-4 h-4" />}
+                      </Link>
                     );
                   })}
                 </nav>

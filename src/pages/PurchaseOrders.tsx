@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { supabase, PurchaseOrder } from '../lib/supabase';
+import { mockPurchaseOrders } from '../lib/mockData';
 import { Plus, ShoppingCart, Edit2, Trash2, X, DollarSign, Download } from 'lucide-react';
 import { usePermissions } from '../hooks/usePermissions';
+import { useAuth } from '../contexts/AuthContext';
 import { generatePurchaseOrderPDF } from '../utils/pdfGenerator';
 
 export default function PurchaseOrders() {
   const { canDelete } = usePermissions();
+  const { demoMode } = useAuth();
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -33,6 +36,11 @@ export default function PurchaseOrders() {
 
   const loadOrders = async () => {
     try {
+      if (demoMode) {
+        setOrders(mockPurchaseOrders);
+        setLoading(false);
+        return;
+      }
       const { data } = await supabase.from('purchase_orders').select('*').order('order_date', { ascending: false });
       setOrders(data || []);
     } catch (error) {
@@ -63,7 +71,7 @@ export default function PurchaseOrders() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this purchase order?')) return;
+    if (!confirm('¿Eliminar esta orden de compra?')) return;
     await supabase.from('purchase_orders').delete().eq('id', id);
     loadOrders();
   };
@@ -82,15 +90,15 @@ export default function PurchaseOrders() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Purchase Orders</h1>
-          <p className="text-slate-600 mt-1">Manage procurement and orders</p>
+          <h1 className="text-3xl font-bold text-slate-900">Órdenes de Compra</h1>
+          <p className="text-slate-600 mt-1">Gestiona compras y pedidos</p>
         </div>
         <button
           onClick={() => { setEditing(null); setShowModal(true); }}
           className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg"
         >
           <Plus className="w-5 h-5" />
-          Create Order
+          Crear Orden
         </button>
       </div>
 
@@ -99,12 +107,12 @@ export default function PurchaseOrders() {
           <table className="w-full">
             <thead className="bg-slate-50 border-b">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Order #</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Supplier</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Amount</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Order Date</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Status</th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase">Actions</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Orden #</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Proveedor</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Monto</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Fecha de Orden</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Estado</th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -128,11 +136,11 @@ export default function PurchaseOrders() {
                   <td className="px-6 py-4 text-sm text-slate-600">{new Date(order.order_date).toLocaleDateString()}</td>
                   <td className="px-6 py-4">
                     <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${statusColors[order.status]}`}>
-                      {order.status}
+                      {order.status === 'draft' ? 'Borrador' : order.status === 'pending' ? 'Pendiente' : order.status === 'approved' ? 'Aprobado' : order.status === 'received' ? 'Recibido' : 'Cancelado'}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-right">
-                    <button onClick={() => handleDownloadPDF(order)} className="text-green-600 hover:text-green-900 mr-3" title="Download PDF">
+                    <button onClick={() => handleDownloadPDF(order)} className="text-green-600 hover:text-green-900 mr-3" title="Descargar PDF">
                       <Download className="w-4 h-4" />
                     </button>
                     <button onClick={() => { setEditing(order); setFormData({
@@ -156,43 +164,43 @@ export default function PurchaseOrders() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl shadow-xl max-w-md w-full">
             <div className="flex justify-between p-6 border-b">
-              <h2 className="text-xl font-semibold">{editing ? 'Edit' : 'Create'} Purchase Order</h2>
+              <h2 className="text-xl font-semibold">{editing ? 'Editar' : 'Crear'} Orden de Compra</h2>
               <button onClick={() => setShowModal(false)} className="p-2 hover:bg-slate-100 rounded-lg"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Order Number</label>
+                <label className="block text-sm font-medium mb-1">Número de Orden</label>
                 <input type="text" value={formData.order_number} onChange={(e) => setFormData({ ...formData, order_number: e.target.value })} className="w-full px-3 py-2 border rounded-lg" required />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Supplier</label>
+                <label className="block text-sm font-medium mb-1">Proveedor</label>
                 <input type="text" value={formData.supplier} onChange={(e) => setFormData({ ...formData, supplier: e.target.value })} className="w-full px-3 py-2 border rounded-lg" required />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Total Amount</label>
+                <label className="block text-sm font-medium mb-1">Monto Total</label>
                 <input type="number" step="0.01" value={formData.total_amount} onChange={(e) => setFormData({ ...formData, total_amount: parseFloat(e.target.value) })} className="w-full px-3 py-2 border rounded-lg" required />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Order Date</label>
+                <label className="block text-sm font-medium mb-1">Fecha de Orden</label>
                 <input type="date" value={formData.order_date} onChange={(e) => setFormData({ ...formData, order_date: e.target.value })} className="w-full px-3 py-2 border rounded-lg" required />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Delivery Date</label>
+                <label className="block text-sm font-medium mb-1">Fecha de Entrega</label>
                 <input type="date" value={formData.delivery_date} onChange={(e) => setFormData({ ...formData, delivery_date: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Status</label>
+                <label className="block text-sm font-medium mb-1">Estado</label>
                 <select value={formData.status} onChange={(e) => setFormData({ ...formData, status: e.target.value as any })} className="w-full px-3 py-2 border rounded-lg">
-                  <option value="draft">Draft</option>
-                  <option value="pending">Pending</option>
-                  <option value="approved">Approved</option>
-                  <option value="received">Received</option>
-                  <option value="cancelled">Cancelled</option>
+                  <option value="draft">Borrador</option>
+                  <option value="pending">Pendiente</option>
+                  <option value="approved">Aprobado</option>
+                  <option value="received">Recibido</option>
+                  <option value="cancelled">Cancelado</option>
                 </select>
               </div>
               <div className="flex gap-3 pt-4">
-                <button type="button" onClick={() => setShowModal(false)} className="flex-1 px-4 py-2 border rounded-lg hover:bg-slate-50">Cancel</button>
-                <button type="submit" className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg">{editing ? 'Update' : 'Create'}</button>
+                <button type="button" onClick={() => setShowModal(false)} className="flex-1 px-4 py-2 border rounded-lg hover:bg-slate-50">Cancelar</button>
+                <button type="submit" className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg">{editing ? 'Actualizar' : 'Crear'}</button>
               </div>
             </form>
           </div>

@@ -85,7 +85,7 @@ export default function UserManagement() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this user?')) return;
+    if (!confirm('¿Estás seguro de que deseas eliminar este usuario?')) return;
 
     try {
       const { error } = await supabase.from('profiles').delete().eq('id', id);
@@ -108,8 +108,8 @@ export default function UserManagement() {
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <Shield className="w-16 h-16 text-slate-400 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-slate-900">Access Denied</h3>
-          <p className="text-slate-600">Only superadministrators can access user management.</p>
+          <h3 className="text-lg font-semibold text-slate-900">Acceso Denegado</h3>
+          <p className="text-slate-600">Solo los superadministradores pueden acceder a la gestión de usuarios.</p>
         </div>
       </div>
     );
@@ -127,8 +127,8 @@ export default function UserManagement() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">User Management</h1>
-          <p className="text-slate-600 mt-1">Manage system users and permissions</p>
+          <h1 className="text-3xl font-bold text-slate-900">Gestión de Usuarios</h1>
+          <p className="text-slate-600 mt-1">Gestiona usuarios del sistema y permisos</p>
         </div>
         <button
           onClick={() => {
@@ -143,7 +143,7 @@ export default function UserManagement() {
           className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors"
         >
           <Plus className="w-5 h-5" />
-          Add User
+          Agregar Usuario
         </button>
       </div>
 
@@ -152,7 +152,7 @@ export default function UserManagement() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
           <input
             type="text"
-            placeholder="Search users..."
+            placeholder="Buscar usuarios..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-11 pr-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -183,12 +183,12 @@ export default function UserManagement() {
                   {user.role === 'superadmin' ? (
                     <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-700">
                       <Crown className="w-3 h-3" />
-                      Superadmin
+                      Superadministrador
                     </div>
                   ) : (
                     <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
                       <Shield className="w-3 h-3" />
-                      Admin
+                      Administrador
                     </div>
                   )}
                 </div>
@@ -212,7 +212,7 @@ export default function UserManagement() {
             </div>
 
             <div className="text-xs text-slate-500">
-              Created: {new Date(user.created_at).toLocaleDateString()}
+              Creado: {new Date(user.created_at).toLocaleDateString()}
             </div>
           </div>
         ))}
@@ -221,7 +221,7 @@ export default function UserManagement() {
       {filteredUsers.length === 0 && (
         <div className="text-center py-12">
           <Users className="w-16 h-16 text-slate-400 mx-auto mb-4" />
-          <p className="text-slate-500">No users found</p>
+          <p className="text-slate-500">No se encontraron usuarios</p>
         </div>
       )}
 
@@ -230,7 +230,7 @@ export default function UserManagement() {
           <div className="bg-white rounded-xl shadow-xl max-w-md w-full">
             <div className="flex items-center justify-between p-6 border-b border-slate-200">
               <h2 className="text-xl font-semibold text-slate-900">
-                {editingUser ? 'Edit User' : 'Add New User'}
+                {editingUser ? 'Editar Usuario' : 'Agregar Nuevo Usuario'}
               </h2>
               <button
                 onClick={() => setShowModal(false)}
@@ -242,7 +242,7 @@ export default function UserManagement() {
 
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Nombre Completo</label>
                 <input
                   type="text"
                   value={formData.full_name}
@@ -253,7 +253,7 @@ export default function UserManagement() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Correo Electrónico</label>
                 <input
                   type="email"
                   value={formData.email}
@@ -264,14 +264,14 @@ export default function UserManagement() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Role</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Rol</label>
                 <select
                   value={formData.role}
                   onChange={(e) => setFormData({ ...formData, role: e.target.value as 'superadmin' | 'admin' })}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="admin">Admin</option>
-                  <option value="superadmin">Superadmin</option>
+                  <option value="admin">Administrador</option>
+                  <option value="superadmin">Superadministrador</option>
                 </select>
               </div>
 
@@ -281,13 +281,13 @@ export default function UserManagement() {
                   onClick={() => setShowModal(false)}
                   className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors"
                 >
-                  Cancel
+                  Cancelar
                 </button>
                 <button
                   type="submit"
                   className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
                 >
-                  {editingUser ? 'Update' : 'Create'}
+                  {editingUser ? 'Actualizar' : 'Crear'}
                 </button>
               </div>
             </form>

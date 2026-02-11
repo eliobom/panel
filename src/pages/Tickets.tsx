@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { supabase, Ticket, Client, Asset } from '../lib/supabase';
+import { mockTickets, mockClients, mockAssets } from '../lib/mockData';
 import { Plus, Ticket as TicketIcon, Edit2, Trash2, X, AlertCircle, Package } from 'lucide-react';
 import { usePermissions } from '../hooks/usePermissions';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function Tickets() {
   const { canDelete } = usePermissions();
+  const { demoMode } = useAuth();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
@@ -28,6 +31,13 @@ export default function Tickets() {
 
   const loadData = async () => {
     try {
+      if (demoMode) {
+        setTickets(mockTickets);
+        setClients(mockClients);
+        setAssets(mockAssets);
+        setLoading(false);
+        return;
+      }
       const [ticketsData, clientsData, assetsData] = await Promise.all([
         supabase.from('tickets').select('*').order('created_at', { ascending: false }),
         supabase.from('clients').select('*'),
@@ -65,7 +75,7 @@ export default function Tickets() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this ticket?')) return;
+    if (!confirm('¿Eliminar esta solicitud?')) return;
     await supabase.from('tickets').delete().eq('id', id);
     loadData();
   };
@@ -90,15 +100,15 @@ export default function Tickets() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Tickets</h1>
-          <p className="text-slate-600 mt-1">Manage support requests and issues</p>
+          <h1 className="text-3xl font-bold text-slate-900">Solicitudes</h1>
+          <p className="text-slate-600 mt-1">Gestiona solicitudes de soporte e incidencias</p>
         </div>
         <button
           onClick={() => { setEditing(null); setShowModal(true); }}
           className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg"
         >
           <Plus className="w-5 h-5" />
-          Create Ticket
+          Crear Ticket
         </button>
       </div>
 
@@ -167,63 +177,63 @@ export default function Tickets() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between p-6 border-b">
-              <h2 className="text-xl font-semibold">{editing ? 'Edit' : 'Create'} Ticket</h2>
+              <h2 className="text-xl font-semibold">{editing ? 'Editar' : 'Crear'} Ticket</h2>
               <button onClick={() => setShowModal(false)} className="p-2 hover:bg-slate-100 rounded-lg"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Ticket Number</label>
+                <label className="block text-sm font-medium mb-1">Número de Solicitud</label>
                 <input type="text" value={formData.ticket_number} onChange={(e) => setFormData({ ...formData, ticket_number: e.target.value })} className="w-full px-3 py-2 border rounded-lg" required />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Client (Optional)</label>
+                <label className="block text-sm font-medium mb-1">Cliente (Opcional)</label>
                 <select value={formData.client_id} onChange={(e) => setFormData({ ...formData, client_id: e.target.value })} className="w-full px-3 py-2 border rounded-lg">
-                  <option value="">No client</option>
+                  <option value="">Sin cliente</option>
                   {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Asset (Optional)</label>
+                <label className="block text-sm font-medium mb-1">Activo (Opcional)</label>
                 <select value={formData.asset_id} onChange={(e) => setFormData({ ...formData, asset_id: e.target.value })} className="w-full px-3 py-2 border rounded-lg">
-                  <option value="">No asset</option>
+                  <option value="">Sin activo</option>
                   {assets.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.serial_number})</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Title</label>
+                <label className="block text-sm font-medium mb-1">Título</label>
                 <input type="text" value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} className="w-full px-3 py-2 border rounded-lg" required />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Description</label>
+                <label className="block text-sm font-medium mb-1">Descripción</label>
                 <textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="w-full px-3 py-2 border rounded-lg" rows={3} required />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Assigned To</label>
+                <label className="block text-sm font-medium mb-1">Asignado a</label>
                 <input type="text" value={formData.assigned_to} onChange={(e) => setFormData({ ...formData, assigned_to: e.target.value })} className="w-full px-3 py-2 border rounded-lg" required />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">Priority</label>
+                  <label className="block text-sm font-medium mb-1">Prioridad</label>
                   <select value={formData.priority} onChange={(e) => setFormData({ ...formData, priority: e.target.value as any })} className="w-full px-3 py-2 border rounded-lg">
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="urgent">Urgent</option>
+                    <option value="low">Baja</option>
+                    <option value="medium">Media</option>
+                    <option value="high">Alta</option>
+                    <option value="urgent">Urgente</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Status</label>
+                  <label className="block text-sm font-medium mb-1">Estado</label>
                   <select value={formData.status} onChange={(e) => setFormData({ ...formData, status: e.target.value as any })} className="w-full px-3 py-2 border rounded-lg">
-                    <option value="open">Open</option>
-                    <option value="in_progress">In Progress</option>
-                    <option value="resolved">Resolved</option>
-                    <option value="closed">Closed</option>
+                    <option value="open">Abierto</option>
+                    <option value="in_progress">En Progreso</option>
+                    <option value="resolved">Resuelto</option>
+                    <option value="closed">Cerrado</option>
                   </select>
                 </div>
               </div>
               <div className="flex gap-3 pt-4">
-                <button type="button" onClick={() => setShowModal(false)} className="flex-1 px-4 py-2 border rounded-lg hover:bg-slate-50">Cancel</button>
-                <button type="submit" className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg">{editing ? 'Update' : 'Create'}</button>
+                <button type="button" onClick={() => setShowModal(false)} className="flex-1 px-4 py-2 border rounded-lg hover:bg-slate-50">Cancelar</button>
+                <button type="submit" className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg">{editing ? 'Actualizar' : 'Crear'}</button>
               </div>
             </form>
           </div>

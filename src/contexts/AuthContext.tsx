@@ -20,47 +20,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [demoMode, setDemoMode] = useState(false);
 
-  const mockUser: User = {
-    id: 'demo-user-id',
-    email: 'demo@example.com',
+  const adminUser: User = {
+    id: 'admin-user-id',
+    email: 'admin',
     aud: 'authenticated',
     role: 'authenticated',
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    user_metadata: { full_name: 'Demo User' },
-    app_metadata: { provider: 'demo' },
+    user_metadata: { full_name: 'Administrador' },
+    app_metadata: { provider: 'local' },
     is_anonymous: false
   };
 
-  const mockProfile: Profile = {
-    id: 'demo-user-id',
-    email: 'demo@example.com',
-    full_name: 'Demo User',
-    role: 'admin',
+  const adminProfile: Profile = {
+    id: 'admin-user-id',
+    email: 'admin',
+    full_name: 'Administrador',
+    role: 'superadmin',
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString()
   };
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        loadProfile(session.user.id);
-      } else {
-        setLoading(false);
-      }
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      (async () => {
+    const initAuth = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
         setUser(session?.user ?? null);
         if (session?.user) {
           await loadProfile(session.user.id);
         } else {
-          setProfile(null);
           setLoading(false);
         }
-      })();
+      } catch (error) {
+        console.error('Error getting session:', error);
+        setLoading(false);
+      }
+    };
+
+    initAuth();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      if (session?.user) {
+        loadProfile(session.user.id);
+      } else {
+        setProfile(null);
+        setLoading(false);
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -74,16 +80,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .eq('id', userId)
         .maybeSingle();
 
-      if (error) throw error;
-      setProfile(data);
+      if (error && !demoMode) throw error;
+      setProfile(data || adminProfile);
     } catch (error) {
       console.error('Error loading profile:', error);
+      // In demo mode or if profile doesn't exist, use admin profile
+      if (demoMode) {
+        setProfile(adminProfile);
+      }
     } finally {
       setLoading(false);
     }
   };
 
   const signIn = async (email: string, password: string) => {
+    // Hardcoded admin login
+    if (email === 'admin' && password === 'admin22') {
+      setDemoMode(true);
+      setUser(adminUser);
+      setProfile(adminProfile);
+      setLoading(false);
+      return;
+    }
     const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
@@ -96,6 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setDemoMode(false);
       setUser(null);
       setProfile(null);
+      setLoading(false);
       return;
     }
     const { error } = await supabase.auth.signOut();
@@ -107,10 +126,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setDemoMode(false);
       setUser(null);
       setProfile(null);
+      setLoading(false);
     } else {
       setDemoMode(true);
-      setUser(mockUser);
-      setProfile(mockProfile);
+      setUser(adminUser);
+      setProfile(adminProfile);
       setLoading(false);
     }
   };

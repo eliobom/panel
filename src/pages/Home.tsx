@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { mockClients, mockAssets, mockMaintenances, mockTickets } from '../lib/mockData';
+import { useAuth } from '../contexts/AuthContext';
 import {
   Users,
   Package,
@@ -30,6 +32,7 @@ interface TicketsByStatus {
 }
 
 export default function Home() {
+  const { demoMode } = useAuth();
   const [stats, setStats] = useState<Stats>({
     totalClients: 0,
     activeClients: 0,
@@ -54,22 +57,33 @@ export default function Home() {
 
   const loadStats = async () => {
     try {
-      const [clients, assets, maintenances, tickets] = await Promise.all([
-        supabase.from('clients').select('status', { count: 'exact' }),
-        supabase.from('assets').select('status', { count: 'exact' }),
-        supabase.from('maintenances').select('status', { count: 'exact' }),
-        supabase.from('tickets').select('status, priority', { count: 'exact' }),
-      ]);
+      let clientsData: any[] = [];
+      let assetsData: any[] = [];
+      let maintenancesData: any[] = [];
+      let ticketsData: any[] = [];
 
-      const clientsData = clients.data || [];
-      const assetsData = assets.data || [];
-      const maintenancesData = maintenances.data || [];
-      const ticketsData = tickets.data || [];
+      if (demoMode) {
+        clientsData = mockClients;
+        assetsData = mockAssets;
+        maintenancesData = mockMaintenances;
+        ticketsData = mockTickets;
+      } else {
+        const [clients, assets, maintenances, tickets] = await Promise.all([
+          supabase.from('clients').select('status', { count: 'exact' }),
+          supabase.from('assets').select('status', { count: 'exact' }),
+          supabase.from('maintenances').select('status', { count: 'exact' }),
+          supabase.from('tickets').select('status, priority', { count: 'exact' }),
+        ]);
+        clientsData = clients.data || [];
+        assetsData = assets.data || [];
+        maintenancesData = maintenances.data || [];
+        ticketsData = tickets.data || [];
+      }
 
       setStats({
-        totalClients: clients.count || 0,
+        totalClients: clientsData.length,
         activeClients: clientsData.filter((c) => c.status === 'active').length,
-        totalAssets: assets.count || 0,
+        totalAssets: assetsData.length,
         activeAssets: assetsData.filter((a) => a.status === 'active').length,
         assetsInMaintenance: assetsData.filter((a) => a.status === 'maintenance').length,
         pendingMaintenances: maintenancesData.filter((m) => m.status === 'pending').length,
@@ -104,19 +118,19 @@ export default function Home() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-slate-900">Dashboard Overview</h1>
-        <p className="text-slate-600 mt-1">Welcome back! Here's what's happening today.</p>
+        <h1 className="text-3xl font-bold text-slate-900">Resumen del Panel</h1>
+        <p className="text-slate-600 mt-1">¡Bienvenido de nuevo! Esto es lo que está pasando hoy.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-slate-600">Total Clients</p>
+              <p className="text-sm font-medium text-slate-600">Total Clientes</p>
               <p className="text-3xl font-bold text-slate-900 mt-2">{stats.totalClients}</p>
               <p className="text-sm text-emerald-600 mt-2 flex items-center gap-1">
                 <TrendingUp className="w-4 h-4" />
-                {stats.activeClients} active
+                {stats.activeClients} activos
               </p>
             </div>
             <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
@@ -128,11 +142,11 @@ export default function Home() {
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-slate-600">Total Assets</p>
+              <p className="text-sm font-medium text-slate-600">Total Activos</p>
               <p className="text-3xl font-bold text-slate-900 mt-2">{stats.totalAssets}</p>
               <p className="text-sm text-amber-600 mt-2 flex items-center gap-1">
                 <AlertCircle className="w-4 h-4" />
-                {stats.assetsInMaintenance} in maintenance
+                {stats.assetsInMaintenance} en mantenimiento
               </p>
             </div>
             <div className="w-12 h-12 bg-emerald-100 rounded-lg flex items-center justify-center">
@@ -144,11 +158,11 @@ export default function Home() {
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-slate-600">Maintenances</p>
+              <p className="text-sm font-medium text-slate-600">Mantenimientos</p>
               <p className="text-3xl font-bold text-slate-900 mt-2">{stats.pendingMaintenances}</p>
               <p className="text-sm text-slate-600 mt-2 flex items-center gap-1">
                 <Clock className="w-4 h-4" />
-                Pending tasks
+                Tareas pendientes
               </p>
             </div>
             <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
@@ -160,11 +174,11 @@ export default function Home() {
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-slate-600">Open Tickets</p>
+              <p className="text-sm font-medium text-slate-600">Solicitudes Abiertas</p>
               <p className="text-3xl font-bold text-slate-900 mt-2">{stats.openTickets}</p>
               <p className="text-sm text-red-600 mt-2 flex items-center gap-1">
                 <AlertCircle className="w-4 h-4" />
-                {stats.urgentTickets} urgent
+                {stats.urgentTickets} urgentes
               </p>
             </div>
             <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
@@ -176,11 +190,11 @@ export default function Home() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-          <h2 className="text-lg font-semibold text-slate-900 mb-6">Tickets by Status</h2>
+          <h2 className="text-lg font-semibold text-slate-900 mb-6">Solicitudes por Estado</h2>
           <div className="space-y-4">
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-slate-700">Open</span>
+                <span className="text-sm font-medium text-slate-700">Abiertos</span>
                 <span className="text-sm font-bold text-slate-900">{ticketsByStatus.open}</span>
               </div>
               <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
@@ -193,7 +207,7 @@ export default function Home() {
 
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-slate-700">In Progress</span>
+                <span className="text-sm font-medium text-slate-700">En Progreso</span>
                 <span className="text-sm font-bold text-slate-900">{ticketsByStatus.in_progress}</span>
               </div>
               <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
@@ -206,7 +220,7 @@ export default function Home() {
 
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-slate-700">Resolved</span>
+                <span className="text-sm font-medium text-slate-700">Resueltos</span>
                 <span className="text-sm font-bold text-slate-900">{ticketsByStatus.resolved}</span>
               </div>
               <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
@@ -219,7 +233,7 @@ export default function Home() {
 
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-slate-700">Closed</span>
+                <span className="text-sm font-medium text-slate-700">Cerrados</span>
                 <span className="text-sm font-bold text-slate-900">{ticketsByStatus.closed}</span>
               </div>
               <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
@@ -233,14 +247,14 @@ export default function Home() {
 
           <div className="mt-6 pt-6 border-t border-slate-200">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-slate-700">Total Tickets</span>
+              <span className="text-sm font-medium text-slate-700">Total de Solicitudes</span>
               <span className="text-2xl font-bold text-slate-900">{totalTickets}</span>
             </div>
           </div>
         </div>
 
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-          <h2 className="text-lg font-semibold text-slate-900 mb-6">Assets Status</h2>
+          <h2 className="text-lg font-semibold text-slate-900 mb-6">Estado de Activos</h2>
           <div className="space-y-6">
             <div className="relative">
               <div className="flex items-center justify-center">
@@ -279,7 +293,7 @@ export default function Home() {
                   <div className="absolute inset-0 flex items-center justify-center">
                     <div className="text-center">
                       <p className="text-3xl font-bold text-slate-900">{stats.totalAssets}</p>
-                      <p className="text-sm text-slate-600">Total Assets</p>
+                      <p className="text-sm text-slate-600">Total Activos</p>
                     </div>
                   </div>
                 </div>
@@ -290,7 +304,7 @@ export default function Home() {
               <div className="flex items-center justify-between p-3 bg-emerald-50 rounded-lg">
                 <div className="flex items-center gap-3">
                   <div className="w-3 h-3 bg-emerald-500 rounded-full"></div>
-                  <span className="text-sm font-medium text-slate-700">Active</span>
+                  <span className="text-sm font-medium text-slate-700">Activos</span>
                 </div>
                 <span className="text-sm font-bold text-slate-900">{stats.activeAssets}</span>
               </div>
@@ -298,7 +312,7 @@ export default function Home() {
               <div className="flex items-center justify-between p-3 bg-amber-50 rounded-lg">
                 <div className="flex items-center gap-3">
                   <div className="w-3 h-3 bg-amber-500 rounded-full"></div>
-                  <span className="text-sm font-medium text-slate-700">In Maintenance</span>
+                  <span className="text-sm font-medium text-slate-700">En Mantenimiento</span>
                 </div>
                 <span className="text-sm font-bold text-slate-900">{stats.assetsInMaintenance}</span>
               </div>
@@ -306,7 +320,7 @@ export default function Home() {
               <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
                 <div className="flex items-center gap-3">
                   <div className="w-3 h-3 bg-slate-400 rounded-full"></div>
-                  <span className="text-sm font-medium text-slate-700">Inactive</span>
+                  <span className="text-sm font-medium text-slate-700">Inactivos</span>
                 </div>
                 <span className="text-sm font-bold text-slate-900">
                   {stats.totalAssets - stats.activeAssets - stats.assetsInMaintenance}
@@ -323,9 +337,9 @@ export default function Home() {
             <CheckCircle className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-lg font-semibold">System Status: All Operations Normal</h3>
+            <h3 className="text-lg font-semibold">Estado del Sistema: Todas las Operaciones Normales</h3>
             <p className="text-blue-100 text-sm mt-1">
-              All systems are running smoothly. {stats.pendingMaintenances} maintenance tasks scheduled for this week.
+              Todos los sistemas funcionan correctamente. {stats.pendingMaintenances} tareas de mantenimiento programadas para esta semana.
             </p>
           </div>
         </div>

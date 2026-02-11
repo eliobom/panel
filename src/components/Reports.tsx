@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, PieChart, Pie, Cell, LineChart, Line, ResponsiveContainer } from 'recharts';
-import { Calendar, TrendingUp, Users, Package, Wrench, Ticket, Download, Filter } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, LineChart, Line, ResponsiveContainer } from 'recharts';
+import { Users, Package, Wrench, Ticket, Download, Filter } from 'lucide-react';
 
 interface ReportData {
   clientsByType: Array<{ name: string; value: number; color: string }>;
@@ -24,7 +24,7 @@ export default function Reports() {
     topClients: [],
   });
   const [loading, setLoading] = useState(true);
-  const [dateRange, setDateRange] = useState('all'); // all, 30days, 90days, 1year
+  const [dateRange, setDateRange] = useState('all');
 
   useEffect(() => {
     loadReports();
@@ -44,10 +44,8 @@ export default function Reports() {
       const ticketsData = tickets.data || [];
       const maintenancesData = maintenances.data || [];
 
-      // Filter by date range
       const filteredData = filterByDateRange(ticketsData, maintenancesData, dateRange);
 
-      // Process data for charts
       const reportData: ReportData = {
         clientsByType: processClientsByType(clientsData),
         assetsByStatus: processAssetsByStatus(assetsData),
@@ -90,11 +88,11 @@ export default function Reports() {
   };
 
   const processClientsByType = (clients: any[]) => {
-    const types = clients.reduce((acc, client) => {
+    const types: Record<string, number> = {};
+    clients.forEach(client => {
       const type = client.client_type || 'individual';
-      acc[type] = (acc[type] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
+      types[type] = (types[type] || 0) + 1;
+    });
 
     return Object.entries(types).map(([name, value], index) => ({
       name: name.charAt(0).toUpperCase() + name.slice(1),
@@ -104,10 +102,10 @@ export default function Reports() {
   };
 
   const processAssetsByStatus = (assets: any[]) => {
-    const status = assets.reduce((acc, asset) => {
-      acc[asset.status] = (acc[asset.status] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
+    const status: Record<string, number> = {};
+    assets.forEach(asset => {
+      status[asset.status] = (status[asset.status] || 0) + 1;
+    });
 
     return Object.entries(status).map(([name, value], index) => ({
       name: name.charAt(0).toUpperCase() + name.slice(1).replace('_', ' '),
@@ -117,10 +115,10 @@ export default function Reports() {
   };
 
   const processTicketsByPriority = (tickets: any[]) => {
-    const priority = tickets.reduce((acc, ticket) => {
-      acc[ticket.priority] = (acc[ticket.priority] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
+    const priority: Record<string, number> = {};
+    tickets.forEach(ticket => {
+      priority[ticket.priority] = (priority[ticket.priority] || 0) + 1;
+    });
 
     return Object.entries(priority).map(([name, value], index) => ({
       name: name.charAt(0).toUpperCase() + name.slice(1),
@@ -130,12 +128,12 @@ export default function Reports() {
   };
 
   const processMonthlyData = (items: any[], dateField: string) => {
-    const monthly = items.reduce((acc, item) => {
+    const monthly: Record<string, number> = {};
+    items.forEach(item => {
       const date = new Date(item[dateField]);
-      const monthKey = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-      acc[monthKey] = (acc[monthKey] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
+      const monthKey = date.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' });
+      monthly[monthKey] = (monthly[monthKey] || 0) + 1;
+    });
 
     return Object.entries(monthly)
       .sort((a, b) => new Date(a[0]).getTime() - new Date(b[0]).getTime())
@@ -144,7 +142,7 @@ export default function Reports() {
   };
 
   const processTopClients = (clients: any[], tickets: any[], assets: any[]) => {
-    const clientStats = clients.map(client => {
+    return clients.map(client => {
       const clientTickets = tickets.filter(t => t.client_id === client.id).length;
       const clientAssets = assets.filter(a => a.client_id === client.id).length;
       return {
@@ -152,35 +150,33 @@ export default function Reports() {
         tickets: clientTickets,
         assets: clientAssets,
       };
-    });
-
-    return clientStats
-      .sort((a, b) => (b.tickets + b.assets) - (a.tickets + a.assets))
-      .slice(0, 5);
+    })
+    .sort((a, b) => (b.tickets + b.assets) - (a.tickets + a.assets))
+    .slice(0, 5);
   };
 
   const exportReport = () => {
     const reportContent = `
-Dashboard Report - ${new Date().toLocaleDateString()}
+Reporte del Panel - ${new Date().toLocaleDateString()}
 
-Clients by Type:
+Clientes por Tipo:
 ${data.clientsByType.map(c => `${c.name}: ${c.value}`).join('\n')}
 
-Assets by Status:
+Activos por Estado:
 ${data.assetsByStatus.map(a => `${a.name}: ${a.value}`).join('\n')}
 
-Tickets by Priority:
+Tickets por Prioridad:
 ${data.ticketsByPriority.map(t => `${t.name}: ${t.value}`).join('\n')}
 
-Top Clients:
-${data.topClients.map(c => `${c.name}: ${c.tickets} tickets, ${c.assets} assets`).join('\n')}
+Principales Clientes:
+${data.topClients.map(c => `${c.name}: ${c.tickets} tickets, ${c.assets} activos`).join('\n')}
     `;
 
     const blob = new Blob([reportContent], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `dashboard-report-${new Date().toISOString().split('T')[0]}.txt`;
+    a.download = `reporte-panel-${new Date().toISOString().split('T')[0]}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -197,8 +193,8 @@ ${data.topClients.map(c => `${c.name}: ${c.tickets} tickets, ${c.assets} assets`
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Analytics & Reports</h1>
-          <p className="text-slate-600 mt-1">System performance and insights</p>
+          <h1 className="text-3xl font-bold text-slate-900">Análisis y Reportes</h1>
+          <p className="text-slate-600 mt-1">Rendimiento del sistema e información</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
@@ -208,10 +204,10 @@ ${data.topClients.map(c => `${c.name}: ${c.tickets} tickets, ${c.assets} assets`
               onChange={(e) => setDateRange(e.target.value)}
               className="px-3 py-2 border border-slate-300 rounded-lg text-sm"
             >
-              <option value="all">All Time</option>
-              <option value="30days">Last 30 Days</option>
-              <option value="90days">Last 90 Days</option>
-              <option value="1year">Last Year</option>
+              <option value="all">Todo el Tiempo</option>
+              <option value="30days">Últimos 30 Días</option>
+              <option value="90days">Últimos 90 Días</option>
+              <option value="1year">Último Año</option>
             </select>
           </div>
           <button
@@ -219,17 +215,16 @@ ${data.topClients.map(c => `${c.name}: ${c.tickets} tickets, ${c.assets} assets`
             className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors"
           >
             <Download className="w-4 h-4" />
-            Export Report
+            Exportar Reporte
           </button>
         </div>
       </div>
 
-      {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-slate-600">Total Clients</p>
+              <p className="text-sm font-medium text-slate-600">Total Clientes</p>
               <p className="text-2xl font-bold text-slate-900 mt-1">
                 {data.clientsByType.reduce((sum, c) => sum + c.value, 0)}
               </p>
@@ -240,7 +235,7 @@ ${data.topClients.map(c => `${c.name}: ${c.tickets} tickets, ${c.assets} assets`
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-slate-600">Total Assets</p>
+              <p className="text-sm font-medium text-slate-600">Total Activos</p>
               <p className="text-2xl font-bold text-slate-900 mt-1">
                 {data.assetsByStatus.reduce((sum, a) => sum + a.value, 0)}
               </p>
@@ -262,7 +257,7 @@ ${data.topClients.map(c => `${c.name}: ${c.tickets} tickets, ${c.assets} assets`
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-slate-600">Maintenances</p>
+              <p className="text-sm font-medium text-slate-600">Mantenimientos</p>
               <p className="text-2xl font-bold text-slate-900 mt-1">
                 {data.maintenancesByMonth.reduce((sum, m) => sum + m.count, 0)}
               </p>
@@ -272,11 +267,9 @@ ${data.topClients.map(c => `${c.name}: ${c.tickets} tickets, ${c.assets} assets`
         </div>
       </div>
 
-      {/* Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Clients by Type */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-          <h3 className="text-lg font-semibold text-slate-900 mb-4">Clients by Type</h3>
+          <h3 className="text-lg font-semibold text-slate-900 mb-4">Clientes por Tipo</h3>
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
               <Pie
@@ -284,7 +277,7 @@ ${data.topClients.map(c => `${c.name}: ${c.tickets} tickets, ${c.assets} assets`
                 cx="50%"
                 cy="50%"
                 labelLine={false}
-                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                label={({ name, percent }: { name?: string; percent?: number }) => `${name || ''} ${((percent || 0) * 100).toFixed(0)}%`}
                 outerRadius={80}
                 fill="#8884d8"
                 dataKey="value"
@@ -298,9 +291,8 @@ ${data.topClients.map(c => `${c.name}: ${c.tickets} tickets, ${c.assets} assets`
           </ResponsiveContainer>
         </div>
 
-        {/* Assets by Status */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-          <h3 className="text-lg font-semibold text-slate-900 mb-4">Assets by Status</h3>
+          <h3 className="text-lg font-semibold text-slate-900 mb-4">Activos por Estado</h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={data.assetsByStatus}>
               <CartesianGrid strokeDasharray="3 3" />
@@ -312,9 +304,8 @@ ${data.topClients.map(c => `${c.name}: ${c.tickets} tickets, ${c.assets} assets`
           </ResponsiveContainer>
         </div>
 
-        {/* Tickets Trend */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-          <h3 className="text-lg font-semibold text-slate-900 mb-4">Tickets Trend</h3>
+          <h3 className="text-lg font-semibold text-slate-900 mb-4">Tendencia de Tickets</h3>
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={data.ticketsByMonth}>
               <CartesianGrid strokeDasharray="3 3" />
@@ -326,16 +317,15 @@ ${data.topClients.map(c => `${c.name}: ${c.tickets} tickets, ${c.assets} assets`
           </ResponsiveContainer>
         </div>
 
-        {/* Top Clients */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-          <h3 className="text-lg font-semibold text-slate-900 mb-4">Top Clients</h3>
+          <h3 className="text-lg font-semibold text-slate-900 mb-4">Principales Clientes</h3>
           <div className="space-y-3">
             {data.topClients.map((client, index) => (
               <div key={index} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
                 <div>
                   <p className="font-medium text-slate-900">{client.name}</p>
                   <p className="text-sm text-slate-600">
-                    {client.tickets} tickets, {client.assets} assets
+                    {client.tickets} tickets, {client.assets} activos
                   </p>
                 </div>
                 <div className="text-right">

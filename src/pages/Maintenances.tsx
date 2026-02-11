@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { supabase, Maintenance, Asset } from '../lib/supabase';
+import { mockMaintenances, mockAssets } from '../lib/mockData';
 import { Plus, Search, Edit2, Trash2, X, Wrench, Calendar, User, Award } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
 export default function Maintenances() {
-  const { profile } = useAuth();
+  const { profile, demoMode } = useAuth();
   const [maintenances, setMaintenances] = useState<Maintenance[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,6 +31,12 @@ export default function Maintenances() {
 
   const loadData = async () => {
     try {
+      if (demoMode) {
+        setMaintenances(mockMaintenances);
+        setAssets(mockAssets);
+        setLoading(false);
+        return;
+      }
       const [maintenancesData, assetsData] = await Promise.all([
         supabase.from('maintenances').select('*').order('scheduled_date', { ascending: false }),
         supabase.from('assets').select('*'),
@@ -95,7 +102,7 @@ export default function Maintenances() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this maintenance?')) return;
+    if (!confirm('¿Estás seguro de que deseas eliminar este mantenimiento?')) return;
 
     try {
       const { error } = await supabase.from('maintenances').delete().eq('id', id);
@@ -121,7 +128,7 @@ export default function Maintenances() {
   };
 
   const getAssetName = (assetId: string) => {
-    return assets.find((a) => a.id === assetId)?.name || 'Unknown';
+    return assets.find((a) => a.id === assetId)?.name || 'Desconocido';
   };
 
   const filteredMaintenances = maintenances.filter(
@@ -149,8 +156,8 @@ export default function Maintenances() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Maintenances</h1>
-          <p className="text-slate-600 mt-1">Track and manage maintenance tasks</p>
+          <h1 className="text-3xl font-bold text-slate-900">Mantenimientos</h1>
+          <p className="text-slate-600 mt-1">Seguimiento y gestión de tareas de mantenimiento</p>
         </div>
         <button
           onClick={() => {
@@ -161,7 +168,7 @@ export default function Maintenances() {
           className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors"
         >
           <Plus className="w-5 h-5" />
-          Add Maintenance
+          Agregar Mantenimiento
         </button>
       </div>
 
@@ -170,7 +177,7 @@ export default function Maintenances() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
           <input
             type="text"
-            placeholder="Search maintenances..."
+            placeholder="Buscar mantenimientos..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-11 pr-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -214,18 +221,18 @@ export default function Maintenances() {
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-sm text-slate-600">
                 <Calendar className="w-4 h-4" />
-                <span>Scheduled: {new Date(maintenance.scheduled_date).toLocaleDateString()}</span>
+                <span>Programado: {new Date(maintenance.scheduled_date).toLocaleDateString()}</span>
               </div>
               {maintenance.completed_date && (
                 <div className="flex items-center gap-2 text-sm text-slate-600">
                   <Calendar className="w-4 h-4" />
-                  <span>Completed: {new Date(maintenance.completed_date).toLocaleDateString()}</span>
+                  <span>Completado: {new Date(maintenance.completed_date).toLocaleDateString()}</span>
                 </div>
               )}
               {maintenance.next_calibration && (
                 <div className="flex items-center gap-2 text-sm text-amber-600">
                   <Calendar className="w-4 h-4" />
-                  <span>Next Calibration: {new Date(maintenance.next_calibration).toLocaleDateString()}</span>
+                  <span>Próxima Calibración: {new Date(maintenance.next_calibration).toLocaleDateString()}</span>
                 </div>
               )}
               <div className="flex items-center gap-2 text-sm text-slate-600">
@@ -257,7 +264,7 @@ export default function Maintenances() {
           <div className="bg-white rounded-xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b border-slate-200">
               <h2 className="text-xl font-semibold text-slate-900">
-                {editingMaintenance ? 'Edit Maintenance' : 'Add New Maintenance'}
+                {editingMaintenance ? 'Editar Mantenimiento' : 'Agregar Nuevo Mantenimiento'}
               </h2>
               <button onClick={() => setShowModal(false)} className="p-2 hover:bg-slate-100 rounded-lg">
                 <X className="w-5 h-5" />
@@ -266,14 +273,14 @@ export default function Maintenances() {
 
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Asset</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Activo</label>
                 <select
                   value={formData.asset_id}
                   onChange={(e) => setFormData({ ...formData, asset_id: e.target.value })}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   required
                 >
-                  <option value="">Select an asset</option>
+                  <option value="">Seleccionar un activo</option>
                   {assets.map((asset) => (
                     <option key={asset.id} value={asset.id}>
                       {asset.name}
@@ -283,7 +290,7 @@ export default function Maintenances() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Title</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Título</label>
                 <input
                   type="text"
                   value={formData.title}
@@ -294,7 +301,7 @@ export default function Maintenances() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Descripción</label>
                 <textarea
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -305,7 +312,7 @@ export default function Maintenances() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Technician</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Técnico</label>
                 <input
                   type="text"
                   value={formData.technician}
@@ -316,7 +323,7 @@ export default function Maintenances() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Scheduled Date</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Fecha Programada</label>
                 <input
                   type="date"
                   value={formData.scheduled_date}
@@ -327,7 +334,7 @@ export default function Maintenances() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Completed Date</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Fecha de Completado</label>
                 <input
                   type="date"
                   value={formData.completed_date}
@@ -337,7 +344,7 @@ export default function Maintenances() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Next Calibration</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Próxima Calibración</label>
                 <input
                   type="date"
                   value={formData.next_calibration}
@@ -347,14 +354,14 @@ export default function Maintenances() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Certifications</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Certificaciones</label>
                 <div className="space-y-2">
                   <div className="flex gap-2">
                     <input
                       type="text"
                       value={newCertification}
                       onChange={(e) => setNewCertification(e.target.value)}
-                      placeholder="Add certification"
+                      placeholder="Agregar certificación"
                       className="flex-1 px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                     <button
@@ -370,7 +377,7 @@ export default function Maintenances() {
                       }}
                       className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg"
                     >
-                      Add
+                      Agregar
                     </button>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -394,7 +401,7 @@ export default function Maintenances() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Estado</label>
                 <select
                   value={formData.status}
                   onChange={(e) =>
@@ -405,10 +412,10 @@ export default function Maintenances() {
                   }
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="pending">Pending</option>
-                  <option value="in_progress">In Progress</option>
-                  <option value="completed">Completed</option>
-                  <option value="cancelled">Cancelled</option>
+                  <option value="pending">Pendiente</option>
+                  <option value="in_progress">En Progreso</option>
+                  <option value="completed">Completado</option>
+                  <option value="cancelled">Cancelado</option>
                 </select>
               </div>
 
@@ -418,10 +425,10 @@ export default function Maintenances() {
                   onClick={() => setShowModal(false)}
                   className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50"
                 >
-                  Cancel
+                  Cancelar
                 </button>
                 <button type="submit" className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg">
-                  {editingMaintenance ? 'Update' : 'Create'}
+                  {editingMaintenance ? 'Actualizar' : 'Crear'}
                 </button>
               </div>
             </form>

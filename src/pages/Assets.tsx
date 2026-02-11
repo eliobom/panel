@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { supabase, Asset, Client } from '../lib/supabase';
+import { mockAssets, mockClients } from '../lib/mockData';
 import { Plus, Search, Edit2, Trash2, X, Package } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
 export default function Assets() {
-  const { profile } = useAuth();
+  const { profile, demoMode } = useAuth();
   const [assets, setAssets] = useState<Asset[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,6 +31,12 @@ export default function Assets() {
 
   const loadData = async () => {
     try {
+      if (demoMode) {
+        setAssets(mockAssets);
+        setClients(mockClients.filter(c => c.status === 'active'));
+        setLoading(false);
+        return;
+      }
       const [assetsData, clientsData] = await Promise.all([
         supabase.from('assets').select('*').order('created_at', { ascending: false }),
         supabase.from('clients').select('*').eq('status', 'active'),
@@ -91,7 +98,7 @@ export default function Assets() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this asset?')) return;
+    if (!confirm('¿Estás seguro de que deseas eliminar este activo?')) return;
 
     try {
       const { error } = await supabase.from('assets').delete().eq('id', id);
@@ -118,7 +125,7 @@ export default function Assets() {
   };
 
   const getClientName = (clientId: string) => {
-    return clients.find((c) => c.id === clientId)?.name || 'Unknown';
+    return clients.find((c) => c.id === clientId)?.name || 'Desconocido';
   };
 
   const filteredAssets = assets.filter(
@@ -146,8 +153,8 @@ export default function Assets() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Assets</h1>
-          <p className="text-slate-600 mt-1">Manage equipment and tools</p>
+          <h1 className="text-3xl font-bold text-slate-900">Activos</h1>
+          <p className="text-slate-600 mt-1">Gestiona equipos y herramientas</p>
         </div>
         <button
           onClick={() => {
@@ -158,7 +165,7 @@ export default function Assets() {
           className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors"
         >
           <Plus className="w-5 h-5" />
-          Add Asset
+          Agregar Activo
         </button>
       </div>
 
@@ -167,7 +174,7 @@ export default function Assets() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
           <input
             type="text"
-            placeholder="Search assets..."
+            placeholder="Buscar activos..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-11 pr-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -184,25 +191,25 @@ export default function Assets() {
                   Asset
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
-                  Client
+                  Cliente
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
-                  Type
+                  Tipo
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
-                  Serial Number
+                  Número de Serie
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
-                  Location
+                  Ubicación
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
-                  Responsible
+                  Responsable
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
-                  Status
+                  Estado
                 </th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">
-                  Actions
+                  Acciones
                 </th>
               </tr>
             </thead>
@@ -241,7 +248,7 @@ export default function Assets() {
                     <span
                       className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${statusColors[asset.status]}`}
                     >
-                      {asset.status}
+                      {asset.status === 'active' ? 'Activo' : asset.status === 'maintenance' ? 'Mantenimiento' : 'Inactivo'}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -272,7 +279,7 @@ export default function Assets() {
           <div className="bg-white rounded-xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b border-slate-200">
               <h2 className="text-xl font-semibold text-slate-900">
-                {editingAsset ? 'Edit Asset' : 'Add New Asset'}
+                {editingAsset ? 'Editar Activo' : 'Agregar Nuevo Activo'}
               </h2>
               <button onClick={() => setShowModal(false)} className="p-2 hover:bg-slate-100 rounded-lg">
                 <X className="w-5 h-5" />
@@ -281,14 +288,14 @@ export default function Assets() {
 
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Client</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Cliente</label>
                 <select
                   value={formData.client_id}
                   onChange={(e) => setFormData({ ...formData, client_id: e.target.value })}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   required
                 >
-                  <option value="">Select a client</option>
+                  <option value="">Seleccionar un cliente</option>
                   {clients.map((client) => (
                     <option key={client.id} value={client.id}>
                       {client.name}
@@ -298,7 +305,7 @@ export default function Assets() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Name</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Nombre</label>
                 <input
                   type="text"
                   value={formData.name}
@@ -309,20 +316,20 @@ export default function Assets() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Type</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Tipo</label>
                 <select
                   value={formData.type}
                   onChange={(e) => setFormData({ ...formData, type: e.target.value as 'equipment' | 'tool' })}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="equipment">Equipment</option>
-                  <option value="tool">Tool</option>
+                  <option value="equipment">Equipo</option>
+                  <option value="tool">Herramienta</option>
                 </select>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Brand</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Marca</label>
                   <input
                     type="text"
                     value={formData.brand}
@@ -332,7 +339,7 @@ export default function Assets() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Model</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Modelo</label>
                   <input
                     type="text"
                     value={formData.model}
@@ -344,7 +351,7 @@ export default function Assets() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Serial Number</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Número de Serie</label>
                 <input
                   type="text"
                   value={formData.serial_number}
@@ -355,7 +362,7 @@ export default function Assets() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Location</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Ubicación</label>
                 <input
                   type="text"
                   value={formData.location}
@@ -366,7 +373,7 @@ export default function Assets() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Responsible</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Responsable</label>
                 <input
                   type="text"
                   value={formData.responsible}
@@ -377,7 +384,7 @@ export default function Assets() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Purchase Date</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Fecha de Compra</label>
                 <input
                   type="date"
                   value={formData.purchase_date}
@@ -388,7 +395,7 @@ export default function Assets() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Estado</label>
                 <select
                   value={formData.status}
                   onChange={(e) =>
@@ -396,9 +403,9 @@ export default function Assets() {
                   }
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="active">Active</option>
-                  <option value="maintenance">Maintenance</option>
-                  <option value="inactive">Inactive</option>
+                  <option value="active">Activo</option>
+                  <option value="maintenance">Mantenimiento</option>
+                  <option value="inactive">Inactivo</option>
                 </select>
               </div>
 
@@ -408,10 +415,10 @@ export default function Assets() {
                   onClick={() => setShowModal(false)}
                   className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50"
                 >
-                  Cancel
+                  Cancelar
                 </button>
                 <button type="submit" className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg">
-                  {editingAsset ? 'Update' : 'Create'}
+                  {editingAsset ? 'Actualizar' : 'Crear'}
                 </button>
               </div>
             </form>

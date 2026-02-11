@@ -103,7 +103,7 @@ export default function NotificationSystem() {
                   }}
                   className={`text-xs font-medium ${getTextColor(notification.type)} underline mt-2 hover:opacity-80`}
                 >
-                  View Details
+                  Ver Detalles
                 </button>
               )}
             </div>
@@ -127,7 +127,7 @@ export default function NotificationSystem() {
       {notifications.length > 5 && (
         <div className="text-center">
           <p className="text-xs text-slate-500">
-            {notifications.length - 5} more notifications
+            {notifications.length - 5} más notificaciones
           </p>
         </div>
       )}
